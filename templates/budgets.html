@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Budgets - Finance Tracker{% endblock %}
+{% block page_title %}Budgets{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Add Budget -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Set Budget</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Category</label>
+                        <select class="form-select" id="category" name="category" required>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">Monthly Budget</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="amount" name="amount"
+                                   step="0.01" min="1" required placeholder="0.00">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-lg"></i> Set Budget
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Budget List -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-speedometer"></i> This Month's Budgets</h5>
+            </div>
+            <div class="card-body">
+                {% if budget_data %}
+                {% for b in budget_data %}
+                <div class="budget-card mb-3 p-3 border rounded">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h6 class="mb-0">{{ b.category }}</h6>
+                            <small class="text-muted">
+                                ${{ "%.2f"|format(b.spent) }} spent of ${{ "%.2f"|format(b.budgeted) }}
+                            </small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge {% if b.percent >= 90 %}bg-danger{% elif b.percent >= 70 %}bg-warning{% else %}bg-success{% endif %}">
+                                {{ b.percent }}%
+                            </span>
+                            <form method="POST" action="{{ url_for('delete_budget', id=b.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar {% if b.percent >= 90 %}bg-danger{% elif b.percent >= 70 %}bg-warning{% else %}bg-success{% endif %}"
+                             style="width: {{ b.percent }}%"></div>
+                    </div>
+                    {% if b.remaining >= 0 %}
+                    <small class="text-success mt-1 d-block">${{ "%.2f"|format(b.remaining) }} remaining</small>
+                    {% else %}
+                    <small class="text-danger mt-1 d-block">${{ "%.2f"|format(b.remaining|abs) }} over budget!</small>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-clipboard-data" style="font-size: 3rem;"></i>
+                    <p class="mt-2">No budgets set for this month</p>
+                    <p class="text-muted">Use the form to set your first budget</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

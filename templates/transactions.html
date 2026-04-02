@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Transactions - Finance Tracker{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex gap-2">
+        <form method="GET" class="d-flex gap-2" id="filterForm">
+            <select name="type" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="all" {{ 'selected' if filter_type == 'all' }}>All Types</option>
+                <option value="income" {{ 'selected' if filter_type == 'income' }}>Income</option>
+                <option value="expense" {{ 'selected' if filter_type == 'expense' }}>Expenses</option>
+            </select>
+            <select name="category" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="all" {{ 'selected' if filter_category == 'all' }}>All Categories</option>
+                {% for cat in categories + income_categories %}
+                <option value="{{ cat }}" {{ 'selected' if filter_category == cat }}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+    <a href="{{ url_for('add_transaction') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Add Transaction
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if transactions.items %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions.items %}
+                    <tr>
+                        <td>{{ t.date.strftime('%b %d, %Y') }}</td>
+                        <td>{{ t.description or '-' }}</td>
+                        <td><span class="badge bg-secondary">{{ t.category }}</span></td>
+                        <td>
+                            <span class="badge {{ 'bg-success' if t.transaction_type == 'income' else 'bg-danger' }}">
+                                {{ t.transaction_type|capitalize }}
+                            </span>
+                        </td>
+                        <td class="text-end fw-medium {{ 'text-success' if t.transaction_type == 'income' else 'text-danger' }}">
+                            {{ '+' if t.transaction_type == 'income' else '-' }}${{ "%.2f"|format(t.amount) }}
+                        </td>
+                        <td class="text-end">
+                            <form method="POST" action="{{ url_for('delete_transaction', id=t.id) }}" class="d-inline"
+                                  onsubmit="return confirm('Delete this transaction?')">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if transactions.pages > 1 %}
+        <nav class="p-3">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                {% if transactions.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ transactions.prev_num }}&type={{ filter_type }}&category={{ filter_category }}">Prev</a>
+                </li>
+                {% endif %}
+                {% for p in transactions.iter_pages() %}
+                {% if p %}
+                <li class="page-item {{ 'active' if p == transactions.page }}">
+                    <a class="page-link" href="?page={{ p }}&type={{ filter_type }}&category={{ filter_category }}">{{ p }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                {% endfor %}
+                {% if transactions.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ transactions.next_num }}&type={{ filter_type }}&category={{ filter_category }}">Next</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="empty-state py-5">
+            <i class="bi bi-receipt" style="font-size: 3rem;"></i>
+            <p class="mt-2">No transactions found</p>
+            <a href="{{ url_for('add_transaction') }}" class="btn btn-primary">Add Your First Transaction</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
